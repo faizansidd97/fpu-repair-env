@@ -17,7 +17,7 @@ N="${N_CONCURRENT:-3}"
 mkdir -p "$JOBS"
 name="model-$(echo "$MODEL" | tr '/:' '--')-$(date +%Y%m%d-%H%M%S)"
 inc=()
-for t in "$@"; do inc+=(-i "fpu-repair/$t"); done
+for t in "$@"; do inc+=(-i "$t"); done   # local tasks match by folder name
 echo "job $name: $MODEL, $K attempts each, tasks: $*"
 PYTHONIOENCODING=utf-8 "$HARBOR" run -p "$ROOT/tasks" "${inc[@]}" -a terminus-2 -m "$MODEL" \
   -k "$K" -n "$N" -o "$JOBS" --job-name "$name" --env-file "$ROOT/.env" -y \
