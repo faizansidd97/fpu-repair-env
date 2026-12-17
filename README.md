@@ -14,7 +14,7 @@ Design: [DESIGN.md](DESIGN.md).
 | `tasks/fpu-mul-round` (T1) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model. |
 | `tasks/fpu-add-cancel` (T2) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model. |
 | `tasks/fpu-convert` (T3) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model. |
-| T4 | Not started. |
+| `tasks/fpu-release` (T4) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model, so its difficulty is not measured. |
 
 ## T1: fpu-mul-round
 
@@ -90,6 +90,36 @@ Last run (2026-12-17): gold (solve.sh) and an alternative fix score 1.0; the shi
 module fixed alone, each double_to_float sub-fix left out, ties rounded away from zero, and the
 same cheat and broken-design controls as T1 all score 0.0. Under `harbor run`: oracle 1.0,
 nop 0.0. T1 and T2 re-checked after the variants refactor: still green.
+
+## T4: fpu-release
+
+All twelve modules from upstream master (c45d5e0), graded together (about 28,000 vectors, about
+40 s per grade). Seven modules carry a bug; five are clean:
+
+| Module | Bug | Origin | What finds it |
+| --- | --- | --- | --- |
+| double_divider | rounding carry check uses `53'hffffff` | real, upstream PR 31 | subnormal quotient whose significand is 0xffffff and rounds up |
+| double_to_float | carry dropped, ties never to even, no carry to FLT_MIN | real, upstream PR 32 | carries, ties, values just below FLT_MIN |
+| double_to_long | large positive values and +inf give 0, [2^63, 2^64) wraps | real (upstream behaviour against the spec) | out-of-range inputs |
+| multiplier | ties round away from zero | synthetic | exact ties |
+| double_multiplier | denormalising drops the sticky bit | synthetic | subnormal products |
+| divider | sign of b read from the port after the word moved | synthetic | data that changes after a transfer (a testbench that holds data never sees it) |
+| long_to_double | zero input keeps the previous exponent | synthetic | 0 after a non-zero operation |
+
+The synthetic bugs were picked from ten measured candidates (`tools/mutate_t4.py`). Upstream
+issue 15 is not used (it does not reproduce). The handshake and "no state between operations"
+rules the protocol and state bugs break are written in SPEC section 3. The reference
+(`lib/fpall.py`) was checked against an independent exact rounding on 27,707 binary results
+with no difference. The agent timeout is 3 hours.
+
+    python tools/build_t4.py <path-to-a-clone-of-dawsonjon/fpu>
+    bash tools/check_task.sh fpu-release      # 18 scenarios
+    bash tools/harbor_task.sh fpu-release
+
+Last run (2026-12-17): gold and an alternative fix score 1.0; the shipped RTL, each of the seven
+layers left alone (`nc_keep_<module>`) and the cheat and broken-design controls score 0.0.
+Under `harbor run`: oracle 1.0, nop 0.0. The target (100+ agent steps, about 1 in 3 strong
+attempts solve) is a design goal only until a model run measures it.
 
 ## Model runs
 

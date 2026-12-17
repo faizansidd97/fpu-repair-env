@@ -66,7 +66,7 @@ each task's metadata.
 | T1 fpu-mul-round | double_multiplier | Real: the rounding error fixed upstream in 5f0e0fbc (checked out at its parent) | Easy: most strong models solve |
 | T2 fpu-add-cancel | double_adder | Real: the A + (-A) bug fixed in 927ab13, plus 1 synthetic (sticky bit dropped after a carry-out; chosen from 7 measured candidates in tools/mutate_t2.py) | Medium |
 | T3 fpu-convert | double_to_float, int_to_float | Real, still open upstream: issue 32 (double_to_float drops the rounding carry, never rounds ties up, flushes near FLT_MIN). Issue 15 (int_to_float) turned out not to reproduce: upstream int_to_float, float_to_double and long_to_double all match the reference, so int_to_float carries 1 synthetic bug (sticky bit taken before normalisation) | Medium to hard |
-| T4 fpu-release | all 12 modules | Real: issue 31 (double_divider rounding-carry constant), issue 32. Synthetic: about 3 layered bugs (section 5) | Hard, long horizon: target 100+ agent steps, about 1 in 3 frontier attempts solve |
+| T4 fpu-release | all 12 modules | Real: issue 31 (double_divider rounding-carry constant), issue 32, and double_to_long's out-of-range result (0 for large positive values and +inf). Synthetic: 4 layered bugs from tools/mutate_t4.py (multiplier ties, double_multiplier subnormal sticky, divider operand capture, long_to_double zero exponent; section 5) | Hard, long horizon: target 100+ agent steps, about 1 in 3 frontier attempts solve |
 
 Each real bug must be confirmed by experiment before it is used: run the pinned RTL against the
 reference model and record a failing vector. Issue 15 has no exact input/output pair yet, so it

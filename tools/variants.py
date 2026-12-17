@@ -18,6 +18,10 @@ TASKS = {
     "fpu-mul-round": ["double_multiplier.v"],
     "fpu-add-cancel": ["double_adder.v"],
     "fpu-convert": ["double_to_float.v", "int_to_float.v"],
+    "fpu-release": [f"{m}.v" for m in (
+        "adder", "multiplier", "divider", "double_adder", "double_multiplier", "double_divider",
+        "int_to_float", "long_to_double", "float_to_int", "double_to_long", "float_to_double",
+        "double_to_float")],
 }
 POSITIVE = {"gold", "alt"}
 
@@ -117,6 +121,35 @@ def convert(shipped, gold):
     }
 
 
+def release(shipped, gold):
+    g = dict(gold)
+    layers = ("multiplier.v", "double_multiplier.v", "divider.v", "long_to_double.v",
+              "double_divider.v", "double_to_float.v", "double_to_long.v")
+    # each layer left alone: the shipped file of that module, everything else gold
+    out = {f"nc_keep_{f[:-2]}": {**g, f: shipped[f]} for f in layers}
+    alt = dict(g)
+    alt["double_divider.v"] = sub(g["double_divider.v"], "if (z_m == 53'h1fffffffffffff) begin",
+                                  "if (&z_m) begin")
+    alt["multiplier.v"] = sub(shipped["multiplier.v"], "(guard && (round_bit | sticky)) begin",
+                              "(guard && (round_bit || sticky || z_m[0])) begin")
+    alt["double_multiplier.v"] = sub(shipped["double_multiplier.v"],
+                                     "          sticky <= round_bit;\n",
+                                     "          sticky <= |{sticky, round_bit};\n")
+    alt["double_to_long.v"] = sub(g["double_to_long.v"],
+                                  "          z <= 64'h8000000000000000;\n          state <= put_z;\n"
+                                  "        end else begin\n          state <= convert;",
+                                  "          z <= {1'b1, 63'd0};\n          state <= put_z;\n"
+                                  "        end else begin\n          state <= convert;")
+    alt["long_to_double.v"] = sub(shipped["long_to_double.v"], "          z_m <= 0;\n",
+                                  "          z_m <= 0;\n          z_e <= 11'd0 - 11'd1023;\n")
+    out.update({
+        "shipped": dict(shipped),
+        "alt": alt,
+        **{k: {**g, "double_multiplier.v": v} for k, v in common(g["double_multiplier.v"]).items()},
+    })
+    return out
+
+
 def main():
     task = sys.argv[1]
     files = TASKS[task]
@@ -125,6 +158,8 @@ def main():
     gold = {f: (tdir / "solution/gold" / f).read_text() for f in files}
     if task == "fpu-convert":
         v = convert(shipped, gold)
+    elif task == "fpu-release":
+        v = release(shipped, gold)
     else:
         one = {"fpu-mul-round": mul_round, "fpu-add-cancel": add_cancel}[task]
         f = files[0]

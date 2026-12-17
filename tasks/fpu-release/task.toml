@@ -1,0 +1,31 @@
+schema_version = "1.3"
+
+artifacts = ["/workspace/rtl"]
+
+[task]
+name = "fpu-repair/fpu-release"
+description = "Release sign-off for a twelve-module IEEE 754 floating-point library (Verilog): three real upstream bugs and four injected ones in seven modules, at exact ties, subnormal boundaries, integer range limits, operand capture under the stream handshake and state carried between operations."
+keywords = ["rtl", "verilog", "ieee-754", "floating-point", "debugging", "multi-bug", "multi-module", "long-horizon"]
+
+[metadata]
+difficulty = "hard"
+category = "hardware"
+source_repo = "https://github.com/dawsonjon/fpu"
+source_commit = "c45d5e0a9f1b7e945e2be6770dbc1203825a05c4"
+license = "MIT"
+bug_origin = "real: double_divider rounding carry constant (dawsonjon/fpu pull 31), double_to_float rounding (pull 32), double_to_long out-of-range result; synthetic: multiplier ties, double_multiplier subnormal sticky bit, divider operand capture, long_to_double zero exponent"
+
+[verifier]
+timeout_sec = 1800.0
+environment_mode = "separate"
+
+[agent]
+timeout_sec = 10800.0
+user = "ubuntu"
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 4096
+network_mode = "no-network"
