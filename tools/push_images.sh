@@ -16,8 +16,14 @@ for t in fpu-mul-round fpu-add-cancel fpu-convert fpu-release; do
   docker build -q -t "$PREFIX/$t-verifier:$TAG" "$ROOT/tasks/$t/tests" >/dev/null
   echo "built $PREFIX/$t:$TAG and $PREFIX/$t-verifier:$TAG"
   if [ $PUSH -eq 1 ]; then
-    docker push -q "$PREFIX/$t:$TAG"
-    docker push -q "$PREFIX/$t-verifier:$TAG"
+    for img in "$PREFIX/$t:$TAG" "$PREFIX/$t-verifier:$TAG"; do
+      # ghcr.io sometimes answers "denied" while it creates a new package; retry a few times
+      for try in 1 2 3; do
+        docker push -q "$img" && break
+        [ $try -eq 3 ] && { echo "push failed: $img"; exit 1; }
+        sleep 10
+      done
+    done
   fi
 done
 [ $PUSH -eq 1 ] && echo "pushed; set env.taskset.registry = \"$PREFIX\" and tag = \"$TAG\"" || echo "built only"

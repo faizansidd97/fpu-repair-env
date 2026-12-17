@@ -142,7 +142,9 @@ Checked (2026-12-17, verifiers 0.5.1 in a python:3.12 container; verifiers does 
 native Windows): the wheel holds 77 files and no solution files; all four tasks load with the
 right images, `no-network`, isolated scoring, `/workspace` as workdir and the 1800 s scoring
 timeout; task subsets and a missing registry are handled. The images build with
-`tools/push_images.sh --no-push`. Not done yet: pushing the images and a verifiers run.
+`tools/push_images.sh --no-push`. The eight v1 images were pushed to ghcr.io on 2026-12-17
+and their registry digests match the local builds (ghcr.io sometimes answers "denied" while
+it creates a new package, so the script retries each push). Not done yet: a verifiers run.
 
 ## Model runs
 
