@@ -138,6 +138,13 @@ task's verifier timeout (1800 s).
     registry = "ghcr.io/<owner>/fpu-repair"
     tag = "v1"
 
+To publish on the Hub, stage a self-contained copy (the tasks inside the package, the registry
+as its default) outside the repository and push that: `prime env push` uploads the folder it
+runs in as the source archive, and taskset/ alone reads the tasks from ../tasks.
+
+    python tools/hub_stage.py <out-dir> ghcr.io/<owner>/fpu-repair
+    cd <out-dir> && prime env push
+
 Checked (2026-12-17, verifiers 0.5.1 in a python:3.12 container; verifiers does not run on
 native Windows): the wheel holds 77 files and no solution files; all four tasks load with the
 right images, `no-network`, isolated scoring, `/workspace` as workdir and the 1800 s scoring
