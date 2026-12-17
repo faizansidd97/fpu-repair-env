@@ -3,6 +3,8 @@
 
 Usage: python tools/variants.py <task>
 
+A scenario is the full set of design files: it starts from the gold files and replaces some.
+
 Every scenario except those in POSITIVE must score 0.0. "gold" is not written here: the check
 script produces it by running solution/solve.sh in the agent image.
 """
@@ -13,8 +15,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 TASKS = {
-    "fpu-mul-round": {"file": "double_multiplier.v"},
-    "fpu-add-cancel": {"file": "double_adder.v"},
+    "fpu-mul-round": ["double_multiplier.v"],
+    "fpu-add-cancel": ["double_adder.v"],
+    "fpu-convert": ["double_to_float.v", "int_to_float.v"],
 }
 POSITIVE = {"gold", "alt"}
 
@@ -77,20 +80,63 @@ def add_cancel(shipped, gold):
     }
 
 
+def convert(shipped, gold):
+    d2f, i2f = "double_to_float.v", "int_to_float.v"
+    gd, sd, gi, si = gold[d2f], shipped[d2f], gold[i2f], shipped[i2f]
+    norm_fix = ("            if (a[28] && (a[27] || a[26:0] != 0 || a[29])) begin\n"
+                "                z[30:0] <= {a[62:52] - 11'd896, a[51:29]} + 1;\n"
+                "            end\n")
+    sub_fix = ("            if (guard && (round || sticky || z_m[0])) begin\n"
+               "                z[30:0] <= {7'd0, z_m} + 1;\n")
+    # alt: explicit carry handling instead of one wide increment, and sticky as a reduction-or
+    alt_d = sub(gd, norm_fix,
+                "            if (a[28] && (a[27] || |a[26:0] || a[29])) begin\n"
+                "                z[22:0] <= a[51:29] + 1;\n"
+                "                if (&a[51:29]) begin\n"
+                "                    z[30:23] <= (a[62:52] - 1023) + 128;\n"
+                "                end\n"
+                "            end\n")
+    alt_d = sub(alt_d, sub_fix,
+                "            if (guard && (round | sticky | z_m[0])) begin\n"
+                "                z[22:0] <= z_m + 1;\n"
+                "                if (z_m[22:0] == 23'h7fffff) z[30:23] <= 1;\n")
+    alt_i = sub(gi, "          sticky <= z_r[5:0] != 0;\n", "          sticky <= |z_r[5:0];\n")
+    return {
+        "shipped": {d2f: sd, i2f: si},
+        "alt": {d2f: alt_d, i2f: alt_i},
+        "nc_d2f_only": {d2f: gd, i2f: si},
+        "nc_i2f_only": {d2f: sd, i2f: gi},
+        "nc_d2f_no_tie": {d2f: sub(gd, " || a[29])) begin", ")) begin"), i2f: gi},
+        "nc_d2f_half_up": {d2f: sub(gd, "if (a[28] && (a[27] || a[26:0] != 0 || a[29])) begin",
+                                    "if (a[28]) begin"), i2f: gi},
+        "nc_d2f_no_minnorm": {d2f: sub(gd, "                z[30:0] <= {7'd0, z_m} + 1;\n",
+                                       "                z[22:0] <= z_m + 1;\n"), i2f: gi},
+        "nc_i2f_tie_away": {d2f: gd, i2f: sub(gi, "(round_bit || sticky || z_m[0])",
+                                              "(round_bit || sticky)")},
+        **{k: {d2f: v, i2f: gi} for k, v in common(gd).items()},
+    }
+
+
 def main():
     task = sys.argv[1]
-    f = TASKS[task]["file"]
+    files = TASKS[task]
     tdir = ROOT / "tasks" / task
-    shipped = (tdir / "environment/workspace/rtl" / f).read_text()
-    gold = (tdir / "solution/gold" / f).read_text()
-    v = {"fpu-mul-round": mul_round, "fpu-add-cancel": add_cancel}[task](shipped, gold)
+    shipped = {f: (tdir / "environment/workspace/rtl" / f).read_text() for f in files}
+    gold = {f: (tdir / "solution/gold" / f).read_text() for f in files}
+    if task == "fpu-convert":
+        v = convert(shipped, gold)
+    else:
+        one = {"fpu-mul-round": mul_round, "fpu-add-cancel": add_cancel}[task]
+        f = files[0]
+        v = {k: {f: text} for k, text in one(shipped[f], gold[f]).items()}
     out = ROOT / "work" / task
-    for name, text in v.items():
+    for name, texts in v.items():
         d = out / name
         if d.exists():
             shutil.rmtree(d)
         (d / "rtl").mkdir(parents=True)
-        (d / "rtl" / f).write_text(text, newline="\n")
+        for f, text in texts.items():
+            (d / "rtl" / f).write_text(text, newline="\n")
     print(" ".join(sorted(v)))
 
 

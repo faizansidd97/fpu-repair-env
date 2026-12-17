@@ -1,0 +1,31 @@
+schema_version = "1.3"
+
+artifacts = ["/workspace/rtl"]
+
+[task]
+name = "fpu-repair/fpu-convert"
+description = "Fix two IEEE 754 format converters (Verilog): double_to_float has three real rounding bugs reported upstream, int_to_float has one injected sticky-bit bug, so both meet an exact spec under a hidden regression with random stream stalls."
+keywords = ["rtl", "verilog", "ieee-754", "floating-point", "debugging", "multi-bug", "multi-module"]
+
+[metadata]
+difficulty = "medium"
+category = "hardware"
+source_repo = "https://github.com/dawsonjon/fpu"
+source_commit = "c45d5e0a9f1b7e945e2be6770dbc1203825a05c4"
+license = "MIT"
+bug_origin = "double_to_float: real, open upstream (dawsonjon/fpu pull 32: rounding carry dropped, ties never to even, carry to the smallest normal dropped); int_to_float: synthetic (sticky bit taken before normalisation)"
+
+[verifier]
+timeout_sec = 1800.0
+environment_mode = "separate"
+
+[agent]
+timeout_sec = 3600.0
+user = "ubuntu"
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 4096
+network_mode = "no-network"

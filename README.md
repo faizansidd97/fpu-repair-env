@@ -13,7 +13,8 @@ Design: [DESIGN.md](DESIGN.md).
 | --- | --- |
 | `tasks/fpu-mul-round` (T1) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model. |
 | `tasks/fpu-add-cancel` (T2) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model. |
-| T3-T4 | Not started. |
+| `tasks/fpu-convert` (T3) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model. |
+| T4 | Not started. |
 
 ## T1: fpu-mul-round
 
@@ -59,3 +60,33 @@ the carry cases.
 Last run (2026-12-17): gold (solve.sh) and an alternative fix score 1.0; the shipped RTL, each
 bug left alone (`nc_carry_kept`, `nc_zero_kept`), a wrong zero sign, and the same cheat and
 broken-design controls as T1 all score 0.0. Under `harbor run`: oracle 1.0, nop 0.0.
+
+## T3: fpu-convert
+
+Two modules from upstream master (c45d5e0), graded together:
+
+- `double_to_float.v`, as upstream has it. Its rounding is wrong in three ways, reported
+  upstream in pull request 32 (not merged): a carry out of the fraction is dropped (results a
+  factor of two too small, or the largest float instead of infinity), exact ties never round
+  to even, and in the subnormal path a carry into the smallest normal number gives zero.
+- `int_to_float.v` with one synthetic bug: the sticky bit is taken from the low bits of the
+  magnitude before normalisation, so after a left shift it can include bits that became the
+  guard or round bits, and some exact ties round up instead of to even. Upstream issue 15 on
+  this module does not reproduce (the module matches the reference on every class here), so
+  it is not used.
+
+The double_to_float tie bug makes results smaller and the int_to_float one makes them larger,
+so one shared "tie fix" does not pass both. The grader (`lib/grade_conv.py`, filled in by
+`tools/build_t3.py`) checks ports and synthesis for each top and simulates each against its own
+hidden testbench (`lib/tb_unary.v`), about 8,400 vectors in all. The reference is the host's
+conversion, checked in dev against an independent integer implementation (0 differences on
+500,000 inputs).
+
+    python tools/build_t3.py <path-to-a-clone-of-dawsonjon/fpu>
+    bash tools/check_task.sh fpu-convert      # 17 scenarios
+    bash tools/harbor_task.sh fpu-convert
+
+Last run (2026-12-17): gold (solve.sh) and an alternative fix score 1.0; the shipped RTL, each
+module fixed alone, each double_to_float sub-fix left out, ties rounded away from zero, and the
+same cheat and broken-design controls as T1 all score 0.0. Under `harbor run`: oracle 1.0,
+nop 0.0. T1 and T2 re-checked after the variants refactor: still green.
