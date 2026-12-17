@@ -90,3 +90,16 @@ Last run (2026-12-17): gold (solve.sh) and an alternative fix score 1.0; the shi
 module fixed alone, each double_to_float sub-fix left out, ties rounded away from zero, and the
 same cheat and broken-design controls as T1 all score 0.0. Under `harbor run`: oracle 1.0,
 nop 0.0. T1 and T2 re-checked after the variants refactor: still green.
+
+## Model runs
+
+Not run yet. The tooling is ready:
+
+    bash tools/model_run.sh anthropic/claude-sonnet-5-5 3 fpu-mul-round fpu-add-cancel fpu-convert
+    python tools/summarize_jobs.py work/jobs/<job-name>
+
+The agent is Harbor's terminus-2. It calls the model from the host and drives the task box
+through tmux, so the box keeps `network_mode = "no-network"`; tmux and asciinema are baked into
+the agent images for this. The provider key goes in `.env` at the repo root (gitignored),
+e.g. `ANTHROPIC_API_KEY=...`. The summary prints, per trial, the reward, agent steps, time,
+tokens, cost and the failing vector classes, and the solve count per task.
