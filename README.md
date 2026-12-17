@@ -11,7 +11,7 @@ Design: [DESIGN.md](DESIGN.md).
 
 | Task | State |
 | --- | --- |
-| `tasks/fpu-mul-round` (T1) | Built. Local verifier checks green. Not yet run under `harbor run` or with a model. |
+| `tasks/fpu-mul-round` (T1) | Built. Local verifier checks and `harbor run` (oracle 1.0, nop 0.0) green. Not yet run with a model. |
 | T2-T4 | Not started. |
 
 ## T1: fpu-mul-round
@@ -25,8 +25,13 @@ stream, compared bit-exactly with a binary64 reference.
 Local check (Docker only, no model):
 
     python tools/build_t1.py <path-to-a-clone-of-dawsonjon/fpu>
-    bash tools/check_t1.sh
+    bash tools/check_t1.sh     # mirrors the separate verifier, 12 scenarios
+    bash tools/harbor_t1.sh    # real harbor 0.24.0: oracle and nop agents
 
 Last run (2026-12-17): gold (solve.sh) and an alternative fix score 1.0; the shipped RTL, a
 wrong constant, a system task, a compiler directive, an `initial` block, a renamed port, a
 `tb*` module, a hang, a non-synthesisable loop and a symlinked design file all score 0.0.
+
+Under `harbor run` (Harbor 0.24.0, Docker, separate verifier box, 2026-12-17): the oracle agent
+scores 1.0 and the no-op agent 0.0 (600 of 7,456 vectors wrong, all round-carry). Each run takes
+about 50 s.

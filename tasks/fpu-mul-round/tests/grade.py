@@ -236,9 +236,11 @@ def main():
     finally:
         shutil.rmtree(work, ignore_errors=True)
     tmp = OUT / "reward.json.tmp"
-    tmp.write_text(json.dumps(result, sort_keys=True))
+    # "reward" first: Harbor shows the first key as the headline metric
+    ordered = {"reward": result.pop("reward"), **dict(sorted(result.items()))}
+    tmp.write_text(json.dumps(ordered))
     os.replace(tmp, OUT / "reward.json")
-    print(json.dumps(result, sort_keys=True))
+    print(json.dumps(ordered))
 
 
 if __name__ == "__main__":
