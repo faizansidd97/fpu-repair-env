@@ -1,0 +1,35 @@
+[project]
+name = "fpu-repair"
+version = "0.1.0"
+description = "fpu-repair: Harbor RTL repair tasks on the dawsonjon/fpu IEEE 754 library (Verilog), graded in a separate verifier box."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.15"
+dependencies = ["verifiers[harbor]>=0.5.1"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fpu_repair"]
+
+# The Harbor task directories ship inside the wheel, without the reference solutions
+# (force-include ignores exclude patterns, so each part is listed).
+[tool.hatch.build.targets.wheel.force-include]
+"../tasks/fpu-mul-round/task.toml" = "fpu_repair/tasks/fpu-mul-round/task.toml"
+"../tasks/fpu-mul-round/instruction.md" = "fpu_repair/tasks/fpu-mul-round/instruction.md"
+"../tasks/fpu-mul-round/environment" = "fpu_repair/tasks/fpu-mul-round/environment"
+"../tasks/fpu-mul-round/tests" = "fpu_repair/tasks/fpu-mul-round/tests"
+"../tasks/fpu-add-cancel/task.toml" = "fpu_repair/tasks/fpu-add-cancel/task.toml"
+"../tasks/fpu-add-cancel/instruction.md" = "fpu_repair/tasks/fpu-add-cancel/instruction.md"
+"../tasks/fpu-add-cancel/environment" = "fpu_repair/tasks/fpu-add-cancel/environment"
+"../tasks/fpu-add-cancel/tests" = "fpu_repair/tasks/fpu-add-cancel/tests"
+"../tasks/fpu-convert/task.toml" = "fpu_repair/tasks/fpu-convert/task.toml"
+"../tasks/fpu-convert/instruction.md" = "fpu_repair/tasks/fpu-convert/instruction.md"
+"../tasks/fpu-convert/environment" = "fpu_repair/tasks/fpu-convert/environment"
+"../tasks/fpu-convert/tests" = "fpu_repair/tasks/fpu-convert/tests"
+"../tasks/fpu-release/task.toml" = "fpu_repair/tasks/fpu-release/task.toml"
+"../tasks/fpu-release/instruction.md" = "fpu_repair/tasks/fpu-release/instruction.md"
+"../tasks/fpu-release/environment" = "fpu_repair/tasks/fpu-release/environment"
+"../tasks/fpu-release/tests" = "fpu_repair/tasks/fpu-release/tests"

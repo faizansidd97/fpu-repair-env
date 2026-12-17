@@ -121,6 +121,29 @@ layers left alone (`nc_keep_<module>`) and the cheat and broken-design controls 
 Under `harbor run`: oracle 1.0, nop 0.0. The target (100+ agent steps, about 1 in 3 strong
 attempts solve) is a design goal only until a model run measures it.
 
+## verifiers taskset (`taskset/`)
+
+`taskset/` is the verifiers v1 package (`fpu-repair`, class `FpuRepairTaskset`) for the Prime
+Intellect Environments Hub. It ships the four Harbor task directories inside the wheel (task.toml,
+instruction, environment and tests; not the reference solutions) and loads them with verifiers'
+own Harbor parser, then points each task at pre-built images:
+`<registry>/<task>:<tag>` for the agent and `<registry>/<task>-verifier:<tag>` for the separate
+verifier. Timeouts: verifiers ignores Harbor agent timeouts by default; the package keeps each
+task's verifier timeout (1800 s).
+
+    bash tools/push_images.sh ghcr.io/<owner>/fpu-repair v1      # after docker login ghcr.io
+    pip install ./taskset                                          # Python 3.12+, Linux
+
+    [env.taskset]
+    registry = "ghcr.io/<owner>/fpu-repair"
+    tag = "v1"
+
+Checked (2026-12-17, verifiers 0.5.1 in a python:3.12 container; verifiers does not run on
+native Windows): the wheel holds 77 files and no solution files; all four tasks load with the
+right images, `no-network`, isolated scoring, `/workspace` as workdir and the 1800 s scoring
+timeout; task subsets and a missing registry are handled. The images build with
+`tools/push_images.sh --no-push`. Not done yet: pushing the images and a verifiers run.
+
 ## Model runs
 
 Not run yet. The tooling is ready:
