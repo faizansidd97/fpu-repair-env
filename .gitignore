@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+*.vcd
+*.fst
+sim_build/
+work/
+_private/
+*.log
+.env
